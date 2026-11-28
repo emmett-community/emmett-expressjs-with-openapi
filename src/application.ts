@@ -70,6 +70,21 @@ export type ApplicationOptions = {
   disableUrlEncodingMiddleware?: boolean;
   disableProblemDetailsMiddleware?: boolean;
   /**
+   * Optional value of the `Cache-Control` header, sent on every response of the application:
+   * the routes of `apis`, the routes wired by the OpenAPI validator, the errors it answers and the
+   * Problem Details responses. A route that sets the header itself replaces this value.
+   * When undefined, the application sends no `Cache-Control` of its own.
+   *
+   * @example
+   * ```typescript
+   * const app = await getApplication({
+   *   apis: [myApi],
+   *   cacheControl: 'private, no-store',
+   * });
+   * ```
+   */
+  cacheControl?: string;
+  /**
    * Optional Pino HTTP logger configuration.
    * When true, enables pino-http with defaults.
    * When an object, forwards the options to pino-http.
@@ -161,6 +176,7 @@ export const getApplication = async (options: ApplicationOptions) => {
     disableJsonMiddleware,
     disableUrlEncodingMiddleware,
     disableProblemDetailsMiddleware,
+    cacheControl,
     pinoHttp: pinoHttpOption,
     openApiValidator,
     observability,
@@ -182,6 +198,15 @@ export const getApplication = async (options: ApplicationOptions) => {
   // disabling default etag behaviour
   // to use etags in if-match and if-not-match headers
   app.set('etag', enableDefaultExpressEtag ?? false);
+
+  // set Cache-Control before anything else runs, so it is on every response, the ones the
+  // OpenAPI validator and the error middleware answer included
+  if (cacheControl !== undefined) {
+    app.use((_req, res, next) => {
+      res.setHeader('Cache-Control', cacheControl);
+      next();
+    });
+  }
 
   // add Pino HTTP logger middleware if configured
   if (pinoHttp !== undefined && pinoHttp !== false) {

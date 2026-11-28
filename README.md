@@ -110,6 +110,17 @@ Highlights:
 - Serve the parsed spec via `serveSpec`, configure file upload limits, ignore health-check routes, or validate the spec itself.
 - Reuse `$ref` parsing, custom formats, and file upload middleware exactly as in the upstream validator.
 
+### Cache-Control
+
+A gateway or a CDN in front of the application decides what to cache from the `Cache-Control` header of the response. The `cacheControl` option sets one value on every response of the application: the routes of `apis`, the routes wired by the OpenAPI validator, the errors the validator answers and the Problem Details responses. The header is set before any route runs, so a route that sets its own `Cache-Control` replaces it. Without the option the application sends no `Cache-Control`.
+
+```typescript
+const app = await getApplication({
+  apis: [myApi],
+  cacheControl: 'private, no-store',
+});
+```
+
 ### Logging (optional)
 
 Install the optional peer to enable HTTP request/response logging:
